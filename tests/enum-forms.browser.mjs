@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-underscore-dangle -- Vue app context is needed to mount components. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
@@ -131,7 +132,12 @@ await page.route('**/dev-api/**', async route => {
       'MAIL_SSL_ENABLED',
       'PASSWORD_ALLOW_CONTAIN_USERNAME',
       'PASSWORD_REQUIRE_SYMBOLS'
-    ].map((code, index) => ({ id: index + 1, code, name: code, value: index === 3 ? '0' : '1' }));
+    ].map((optionCode, index) => ({
+      id: index + 1,
+      code: optionCode,
+      name: optionCode,
+      value: index === 3 ? '0' : '1'
+    }));
   }
   await route.fulfill({
     status,
@@ -142,9 +148,9 @@ await page.route('**/dev-api/**', async route => {
 
 async function mount(path, props = {}) {
   await page.evaluate(
-    async ({ path, props }) => {
+    async ({ componentPath, componentProps }) => {
       const { h, render, ref, nextTick } = await import('/node_modules/.vite/deps/vue.js');
-      const { default: Component } = await import(path);
+      const { default: Component } = await import(componentPath);
       const container = document.getElementById('enum-form-test');
       render(null, container);
       await nextTick();
@@ -153,7 +159,7 @@ async function mount(path, props = {}) {
         setup() {
           return () =>
             h(Component, {
-              ...props,
+              ...componentProps,
               visible: window.enumFormTest.show.value,
               'onUpdate:visible': value => {
                 window.enumFormTest.show.value = value;
@@ -165,7 +171,7 @@ async function mount(path, props = {}) {
       render(node, container);
       window.enumFormTest.state = node.component.subTree.component.setupState;
     },
-    { path, props }
+    { componentPath: path, componentProps: props }
   );
 }
 
@@ -328,13 +334,11 @@ try {
   await page.evaluate(() => {
     window.enumFormTest.show.value = true;
   });
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'users.xlsx',
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: Buffer.from('mock excel')
-    });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'users.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from('mock excel')
+  });
   await select('重复用户策略', '修改数据');
   await select('重复邮箱策略', '停止导入');
   await select('默认用户状态', '禁用');

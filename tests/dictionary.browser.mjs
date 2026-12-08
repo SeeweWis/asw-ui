@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-underscore-dangle -- Vue app context is needed to mount components. */
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';

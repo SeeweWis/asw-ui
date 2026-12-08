@@ -84,7 +84,7 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
           );
         };
         const defaultBtn = () => {
-          if (row.isDefault || !hasAuth('system:storage:update')) return null;
+          if (row.isDefault || !hasAuth('system:storage:setDefault')) return null;
           return (
             <ButtonIcon
               text
@@ -97,7 +97,7 @@ const { columns, columnChecks, data, getData, loading, scrollX } = useNaiveTable
           );
         };
         const statusBtn = () => {
-          if (!hasAuth('system:storage:update')) return null;
+          if (!hasAuth('system:storage:updateStatus') || (row.isDefault && row.status === 1)) return null;
           return (
             <ButtonIcon
               text
@@ -153,6 +153,10 @@ function createDefaultForm() {
     bucketName: null as string | null,
     domain: null as string | null,
     recycleBinEnabled: true,
+    recycleBinPath: '.RECYCLE.BIN/' as string | null,
+    multipartUploadThreshold: null as number | null,
+    multipartUploadPartSize: null as number | null,
+    multipartTempDir: null as string | null,
     sort: 999,
     description: null as string | null,
     status: 1 as 1 | 2
@@ -174,21 +178,42 @@ function handleAdd() {
 }
 
 async function handleSubmit() {
-  const payload: Api.System.ContinewStorageReq = { ...formModel };
-  startSaveLoading();
-  if (operateType.value === 'add') {
-    const { error } = await fetchCreateStorage(payload);
-    endSaveLoading();
-    if (error) return;
-    window.$message?.success($t('common.addSuccess'));
-  } else {
-    const { error } = await fetchUpdateStorage(editingId.value!, payload);
-    endSaveLoading();
-    if (error) return;
-    window.$message?.success($t('common.updateSuccess'));
+  if (!formModel.name.trim() || !/^[a-zA-Z][a-zA-Z0-9_]{1,29}$/.test(formModel.code)) {
+    window.$message?.error('请输入存储名称和有效的存储编码'); return;
   }
-  modalVisible.value = false;
-  await getData();
+  if (!formModel.bucketName?.trim() || (formModel.type === 1 && !formModel.domain?.trim())) {
+    window.$message?.error(formModel.type === 1 ? '请填写存储路径和访问路径' : '请填写存储桶名称'); return;
+  }
+  if (formModel.type === 2 && (!formModel.accessKey?.trim() || !formModel.endpoint?.trim() || (operateType.value === 'add' && !formModel.secretKey?.trim()))) {
+    window.$message?.error('请填写对象存储的密钥和终端地址'); return;
+  }
+  if (formModel.recycleBinEnabled && !formModel.recycleBinPath?.trim()) {
+    window.$message?.error('请填写回收站路径'); return;
+  }
+  const payload: Api.System.ContinewStorageReq = {
+    ...formModel,
+    multipartUploadThreshold: formModel.multipartUploadThreshold ?? undefined,
+    multipartUploadPartSize: formModel.multipartUploadPartSize ?? undefined,
+    multipartTempDir: formModel.multipartTempDir ?? undefined
+  };
+  startSaveLoading();
+  try {
+    if (operateType.value === 'add') {
+      const { error } = await fetchCreateStorage(payload);
+      if (error) return;
+      window.$message?.success($t('common.addSuccess'));
+    } else {
+      const { error } = await fetchUpdateStorage(editingId.value!, payload);
+      if (error) return;
+      window.$message?.success($t('common.updateSuccess'));
+    }
+    modalVisible.value = false;
+    await getData();
+  } catch {
+    window.$message?.error('密钥加密失败，请检查系统公钥配置');
+  } finally {
+    endSaveLoading();
+  }
 }
 
 async function handleSetDefault(id: CommonType.IdType) {
@@ -248,34 +273,70 @@ async function handleDelete(id: CommonType.IdType) {
           <NInput v-model:value="formModel.name" placeholder="请输入存储名称" />
         </NFormItem>
         <NFormItem label="存储编码" required>
-          <NInput v-model:value="formModel.code" placeholder="请输入存储编码" />
+          <NInput
+            v-model:value="formModel.code"
+            :disabled="operateType === 'edit'"
+            placeholder="字母开头，2–30 位字母、数字或下划线"
+          />
         </NFormItem>
         <NFormItem label="存储类型" required>
-          <DictSelect v-model:value="formModel.type" dict-code="storage_type_enum" />
+          <DictSelect v-model:value="formModel.type" dict-code="storage_type_enum" :disabled="operateType === 'edit'" />
         </NFormItem>
-        <NFormItem v-if="formModel.type === 2" label="访问密钥">
+        <NFormItem v-if="formModel.type === 2" label="访问密钥" required>
           <NInput v-model:value="formModel.accessKey" placeholder="请输入 Access Key" />
         </NFormItem>
-        <NFormItem v-if="formModel.type === 2 && operateType === 'add'" label="私有密钥">
-          <NInput v-model:value="formModel.secretKey" type="password" placeholder="请输入 Secret Key" />
+        <NFormItem v-if="formModel.type === 2" label="私有密钥" :required="operateType === 'add'">
+          <NInput
+            v-model:value="formModel.secretKey"
+            type="password"
+            :placeholder="operateType === 'add' ? '请输入 Secret Key' : '留空保留原密钥'"
+          />
         </NFormItem>
-        <NFormItem v-if="formModel.type === 2" label="终端地址">
+        <NFormItem v-if="formModel.type === 2" label="终端地址" required>
           <NInput v-model:value="formModel.endpoint" placeholder="请输入 Endpoint" />
         </NFormItem>
         <NFormItem :label="formModel.type === 1 ? '存储路径' : '存储桶名称'" required>
           <NInput v-model:value="formModel.bucketName" placeholder="请输入 Bucket Name" />
         </NFormItem>
-        <NFormItem label="自定义域名">
-          <NInput v-model:value="formModel.domain" placeholder="请输入自定义域名" />
+        <NFormItem :label="formModel.type === 1 ? '访问路径' : '自定义域名'" :required="formModel.type === 1">
+          <NInput
+            v-model:value="formModel.domain"
+            :placeholder="formModel.type === 1 ? '请输入 HTTP(S) 访问路径' : '请输入自定义域名（可选）'"
+          />
         </NFormItem>
         <NFormItem label="回收站">
-          <NSwitch v-model:value="formModel.recycleBinEnabled" />
+          <NSwitch v-model:value="formModel.recycleBinEnabled" :disabled="operateType === 'edit'" />
+        </NFormItem>
+        <NFormItem v-if="formModel.recycleBinEnabled" label="回收站路径" required>
+          <NInput
+            v-model:value="formModel.recycleBinPath"
+            :disabled="operateType === 'edit'"
+            placeholder="例如 .RECYCLE.BIN/"
+          />
+        </NFormItem>
+        <NFormItem label="分片上传阈值（字节）">
+          <NInputNumber v-model:value="formModel.multipartUploadThreshold" :min="1" clearable class="w-full" />
+        </NFormItem>
+        <NFormItem label="分片大小（字节）">
+          <NInputNumber
+            v-model:value="formModel.multipartUploadPartSize"
+            :min="formModel.type === 2 ? 5242880 : 1"
+            clearable
+            class="w-full"
+          />
+        </NFormItem>
+        <NFormItem label="本地分片临时目录">
+          <NInput v-model:value="formModel.multipartTempDir" maxlength="255" placeholder="留空使用默认目录" />
         </NFormItem>
         <NFormItem label="排序">
           <NInputNumber v-model:value="formModel.sort" class="w-full" />
         </NFormItem>
         <NFormItem label="状态">
-          <DictSelect v-model:value="formModel.status" dict-code="dis_enable_status_enum" />
+          <DictSelect
+            v-model:value="formModel.status"
+            dict-code="dis_enable_status_enum"
+            :disabled="operateType === 'edit' && Boolean(data.find(item => item.id === editingId)?.isDefault)"
+          />
         </NFormItem>
         <NFormItem label="描述">
           <NInput v-model:value="formModel.description" type="textarea" placeholder="请输入描述" />

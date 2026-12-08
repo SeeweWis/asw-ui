@@ -1,3 +1,4 @@
+/* oxlint-disable eslint/no-underscore-dangle -- Vue app context is needed to mount components. */
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -97,9 +98,9 @@ await page.route('**/dev-api/**', async route => {
   });
 });
 async function mount(path) {
-  await page.evaluate(async path => {
+  await page.evaluate(async componentPath => {
     const { h, render, nextTick } = await import('/node_modules/.vite/deps/vue.js');
-    const { default: Component } = await import(path);
+    const { default: Component } = await import(componentPath);
     const container = document.getElementById('approval-test');
     render(null, container);
     await nextTick();

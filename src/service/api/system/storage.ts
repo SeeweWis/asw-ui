@@ -1,4 +1,5 @@
 import { request } from '@/service/request';
+import { encryptPassword } from '@/utils/jsencrypt';
 
 /** 获取存储列表 */
 export function fetchGetStorageList() {
@@ -13,7 +14,7 @@ export function fetchCreateStorage(data: Api.System.ContinewStorageReq) {
   return request<boolean>({
     url: '/system/storage',
     method: 'post',
-    data
+    data: { ...data, secretKey: data.secretKey ? encryptPassword(data.secretKey) : data.secretKey }
   });
 }
 
@@ -22,7 +23,7 @@ export function fetchUpdateStorage(id: CommonType.IdType, data: Api.System.Conti
   return request<boolean>({
     url: `/system/storage/${id}`,
     method: 'put',
-    data
+    data: { ...data, secretKey: data.secretKey ? encryptPassword(data.secretKey) : data.secretKey }
   });
 }
 
