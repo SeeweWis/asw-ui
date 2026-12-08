@@ -1,7 +1,7 @@
 {
-  "name": "ruoyi-vue-plus",
+  "name": "asw-ui",
   "version": "2.2.0",
-  "description": "结合了 RuoYi-Vue-Plus 的强大后端功能和 Soybean Admin 的现代化前端特性，为开发者提供了完整的企业管理解决方案。",
+  "description": "最好用的全栈开发框架",
   "keywords": [
     "RuoYi-Vue-Plus",
     "Soybean Admin",
@@ -37,7 +37,7 @@
     }
   ],
   "repository": {
-    "url": "https://gitee.com/xlsea/ruoyi-plus-soybean.git"
+    "url": "https://github.com/SeeweWis/asw-ui.git"
   },
   "type": "module",
   "scripts": {

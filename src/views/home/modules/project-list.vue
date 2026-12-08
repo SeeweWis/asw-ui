@@ -1,18 +1,25 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useAppStore } from '@/store/modules/app';
 import { useRouterPush } from '@/hooks/common/router';
 
 defineOptions({ name: 'ProjectList' });
 
 const { routerPushByKey } = useRouterPush();
 
-const projects = [
-  { name: 'ContiNew Admin', description: '持续迭代优化的前后端分离中后台管理系统框架。', route: 'about' },
-  { name: 'ContiNew Starter', description: '包含 MyBatis-Plus、Sa-Token 等企业级基础能力。', route: 'about' },
-  { name: 'ContiNew Admin UI', description: '基于现代前端模板的 ContiNew Admin 前端适配项目。', route: 'about' },
-  { name: 'ContiNew Admin UI Arco', description: '基于 Arco Design Pro 的前端适配项目。', route: 'about' },
-  { name: 'ContiNew Cloud', description: 'ContiNew Admin 的微服务版本。', route: 'about' },
-  { name: '项目文档', description: '查看项目简介、快速开始和常见问题。', route: 'about' }
-] as const;
+const appStore = useAppStore();
+
+const projects = computed(
+  () =>
+    [
+      { name: appStore.siteTitle, description: appStore.siteDescription, route: 'about' },
+      { name: 'ContiNew Starter', description: '包含 MyBatis-Plus、Sa-Token 等企业级基础能力。', route: 'about' },
+      { name: 'ContiNew Admin UI', description: '基于现代前端模板的 ContiNew Admin 前端适配项目。', route: 'about' },
+      { name: 'ContiNew Admin UI Arco', description: '基于 Arco Design Pro 的前端适配项目。', route: 'about' },
+      { name: 'ContiNew Cloud', description: 'ContiNew Admin 的微服务版本。', route: 'about' },
+      { name: '项目文档', description: '查看项目简介、快速开始和常见问题。', route: 'about' }
+    ] as const
+);
 </script>
 
 <template>

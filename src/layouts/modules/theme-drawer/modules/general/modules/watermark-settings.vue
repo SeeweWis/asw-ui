@@ -42,7 +42,7 @@ const themeStore = useThemeStore();
         type="text"
         size="small"
         class="w-120px"
-        placeholder="SoybeanAdmin"
+        placeholder="Asw智能开发一体化平台"
       />
     </SettingItem>
   </TransitionGroup>

@@ -52,23 +52,12 @@ function toLink(url: string) {
           <ButtonIcon
             icon="simple-icons:github"
             :tooltip-content="`GitHub ${$t('page.about.projectInfo.repositoryLink')}`"
-            @click="toLink('https://github.com/m-xlsea/ruoyi-plus-soybean')"
-          />
-          <ButtonIcon
-            class="color-#da203e"
-            icon="simple-icons:gitcode"
-            :tooltip-content="`GitCode ${$t('page.about.projectInfo.repositoryLink')}`"
-            @click="toLink('https://gitcode.com/xlsea/ruoyi-plus-soybean')"
-          />
-          <ButtonIcon
-            class="color-#c71d23"
-            icon="simple-icons:gitee"
-            :tooltip-content="`Gitee ${$t('page.about.projectInfo.repositoryLink')}`"
-            @click="toLink('https://gitee.com/xlsea/ruoyi-plus-soybean')"
+            @click="toLink(pkg.repository.url)"
           />
         </div>
       </template>
-      <p>{{ $t('page.about.introduction') }}</p>
+      <h2 class="mb-8px text-18px font-medium">{{ appStore.siteTitle }}</h2>
+      <p>{{ appStore.siteDescription }}</p>
     </NCard>
     <NCard :title="$t('page.about.projectInfo.title')" :bordered="false" size="small" segmented class="card-wrapper">
       <NDescriptions label-placement="left" bordered size="small" :column="column">

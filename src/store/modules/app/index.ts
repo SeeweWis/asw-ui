@@ -1,5 +1,5 @@
 import { effectScope, nextTick, onScopeDispose, ref, watch } from 'vue';
-import { breakpointsTailwind, useBreakpoints, useEventListener, useTitle } from '@vueuse/core';
+import { breakpointsTailwind, useBreakpoints, useEventListener } from '@vueuse/core';
 import { defineStore } from 'pinia';
 import { useBoolean } from '@sa/hooks';
 import { router } from '@/router';
@@ -56,17 +56,20 @@ export const useAppStore = defineStore(SetupStoreId.App, () => {
 
   const siteLogo = ref(defaultLogo);
   const siteTitle = ref($t('system.title'));
+  const siteDescription = ref(import.meta.env.VITE_APP_DESC);
   const siteFavicon = ref('');
-  const siteCopyright = ref('');
+  const siteCopyright = ref('Copyright © 2026 Asw智能开发一体化平台 版权所有');
   const siteBeian = ref('');
 
   function setSiteConfig(config: Record<string, string>) {
     siteLogo.value = resolveSiteImage('SITE_LOGO', config.SITE_LOGO);
     siteTitle.value = config.SITE_TITLE || $t('system.title');
+    siteDescription.value = config.SITE_DESCRIPTION || import.meta.env.VITE_APP_DESC;
     siteFavicon.value = resolveSiteImage('SITE_FAVICON', config.SITE_FAVICON);
     siteCopyright.value = config.SITE_COPYRIGHT || '';
     siteBeian.value = config.SITE_BEIAN || '';
-    document.title = siteTitle.value;
+    updateDocumentTitleByLocale();
+    document.querySelector<HTMLMetaElement>('meta[name="description"]')?.setAttribute('content', siteDescription.value);
     document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.setAttribute('href', siteFavicon.value);
   }
 
@@ -100,7 +103,7 @@ export const useAppStore = defineStore(SetupStoreId.App, () => {
 
     const documentTitle = i18nKey ? $t(i18nKey) : title;
 
-    useTitle(documentTitle);
+    document.title = documentTitle ? `${documentTitle} - ${siteTitle.value}` : siteTitle.value;
   }
 
   function init() {
@@ -176,11 +179,13 @@ export const useAppStore = defineStore(SetupStoreId.App, () => {
     locale,
     siteLogo,
     siteTitle,
+    siteDescription,
     siteFavicon,
     siteCopyright,
     siteBeian,
     initSiteConfig,
     setSiteConfig,
+    updateDocumentTitleByLocale,
     localeOptions,
     changeLocale,
     themeDrawerVisible,

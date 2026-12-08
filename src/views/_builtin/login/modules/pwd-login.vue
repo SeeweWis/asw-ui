@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useLoading } from '@sa/hooks';
 import { fetchCaptchaCode } from '@/service/api';
 import { useAuthStore } from '@/store/modules/auth';
@@ -17,12 +17,13 @@ const { loading: codeLoading, startLoading: startCodeLoading, endLoading: endCod
 
 const codeUrl = ref<string>();
 const captchaEnabled = ref<boolean>(false);
-const remberMe = ref<boolean>(false);
+const rememberedUsername = localStg.get('loginRember');
+const rememberMe = ref(Boolean(rememberedUsername));
 
 const model: Api.Auth.PwdLoginForm = reactive({
   clientId: '',
   authType: 'ACCOUNT',
-  username: '',
+  username: rememberedUsername || '',
   password: ''
 });
 
@@ -42,12 +43,10 @@ const rules = computed<Record<RuleKey, App.Global.FormRule[]>>(() => {
 });
 
 async function handleSubmit() {
-  await validate();
-  if (remberMe.value) {
-    localStg.set('loginRember', model.username);
-  } else {
-    // 否则移除
-    localStg.remove('loginRember');
+  try {
+    await validate();
+  } catch {
+    return;
   }
   try {
     await authStore.login(model);
@@ -69,45 +68,49 @@ async function handleFetchCaptchaCode() {
 
 handleFetchCaptchaCode();
 
-function handleLoginRember() {
-  const loginRember = localStg.get('loginRember');
-  if (!loginRember) return;
-  remberMe.value = true;
-  model.username = loginRember;
-}
-
-handleLoginRember();
+watch([rememberMe, () => model.username], ([remember, username]) => {
+  if (remember && username.trim()) {
+    localStg.set('loginRember', username);
+  } else {
+    localStg.remove('loginRember');
+  }
+});
 </script>
 
 <template>
   <div>
-    <div class="mb-5px text-32px font-600 text-[var(--login-text-primary)]">登录到您的账户</div>
-    <div class="pb-18px text-16px text-[var(--login-text-secondary)]">欢迎回来！请输入您的账户信息</div>
+    <h2 class="login-form-heading">{{ $t('page.login.common.loginHeading') }}</h2>
+    <p class="login-form-description">{{ $t('page.login.common.loginToWorkspace') }}</p>
     <NForm
       ref="formRef"
       :model="model"
       :rules="rules"
       size="large"
-      :show-label="false"
+      label-placement="top"
       @keyup.enter="() => !authStore.loginLoading && handleSubmit()"
     >
-      <NFormItem path="username">
-        <NInput v-model:value="model.username" :placeholder="$t('page.login.common.userNamePlaceholder')" />
+      <NFormItem path="username" :label="$t('page.login.common.userName')">
+        <NInput
+          v-model:value="model.username"
+          autocomplete="username"
+          :placeholder="$t('page.login.common.userNamePlaceholder')"
+        />
       </NFormItem>
-      <NFormItem path="password">
+      <NFormItem path="password" :label="$t('page.login.common.password')">
         <NInput
           v-model:value="model.password"
           type="password"
+          autocomplete="current-password"
           show-password-on="click"
           :placeholder="$t('page.login.common.passwordPlaceholder')"
         />
       </NFormItem>
-      <NFormItem v-if="captchaEnabled" path="captcha">
+      <NFormItem v-if="captchaEnabled" path="captcha" :label="$t('page.login.common.code')">
         <div class="w-full flex-y-center gap-16px">
           <NInput v-model:value="model.captcha" :placeholder="$t('page.login.common.codePlaceholder')" />
           <NSpin :show="codeLoading" :size="28" class="h-42px">
             <NButton :focusable="false" class="login-code h-42px w-114px" @click="handleFetchCaptchaCode">
-              <img v-if="codeUrl" :src="codeUrl" />
+              <img v-if="codeUrl" :src="codeUrl" :alt="$t('page.login.common.code')" />
               <NEmpty v-else :show-icon="false" description="暂无验证码" />
             </NButton>
           </NSpin>
@@ -115,7 +118,7 @@ handleLoginRember();
       </NFormItem>
       <NSpace vertical :size="12" class="mb-8px">
         <div class="mx-6px mb-8px flex-y-center justify-between">
-          <NCheckbox v-model:checked="remberMe" size="large">{{ $t('page.login.pwdLogin.rememberMe') }}</NCheckbox>
+          <NCheckbox v-model:checked="rememberMe" size="large">{{ $t('page.login.pwdLogin.rememberMe') }}</NCheckbox>
         </div>
         <NButton type="primary" size="large" block :loading="authStore.loginLoading" @click="handleSubmit">
           {{ $t('common.login') }}

@@ -33,7 +33,11 @@ const rules = computed<Record<keyof FormModel, App.Global.FormRule[]>>(() => {
 });
 
 async function handleSubmit() {
-  await validate();
+  try {
+    await validate();
+  } catch {
+    return;
+  }
   try {
     await authStore.login({
       clientId: import.meta.env.VITE_APP_CLIENT_ID || '',
@@ -49,17 +53,27 @@ async function handleSubmit() {
 
 <template>
   <div>
-    <div class="mb-5px text-32px font-600 sm:text-30px text-[var(--login-text-primary)]">
+    <h2 class="login-form-heading">
       {{ $t('page.login.codeLogin.title') }}
-    </div>
-    <div class="pb-18px text-16px text-[var(--login-text-secondary)]">请输入您的手机号，我们将发送验证码到您的手机</div>
-    <NForm ref="formRef" :model="model" :rules="rules" size="large" :show-label="false" @keyup.enter="handleSubmit">
-      <NFormItem path="phone">
-        <NInput v-model:value="model.phone" :placeholder="$t('page.login.common.phonePlaceholder')" />
+    </h2>
+    <p class="login-form-description">{{ $t('page.login.common.phoneCodeHint') }}</p>
+    <NForm ref="formRef" :model="model" :rules="rules" size="large" label-placement="top" @keyup.enter="handleSubmit">
+      <NFormItem path="phone" :label="$t('page.login.common.phone')">
+        <NInput
+          v-model:value="model.phone"
+          autocomplete="tel"
+          :input-props="{ inputmode: 'tel' }"
+          :placeholder="$t('page.login.common.phonePlaceholder')"
+        />
       </NFormItem>
-      <NFormItem path="code">
+      <NFormItem path="code" :label="$t('page.login.common.code')">
         <div class="w-full flex-y-center gap-16px">
-          <NInput v-model:value="model.code" :placeholder="$t('page.login.common.codePlaceholder')" />
+          <NInput
+            v-model:value="model.code"
+            autocomplete="one-time-code"
+            :input-props="{ inputmode: 'numeric' }"
+            :placeholder="$t('page.login.common.codePlaceholder')"
+          />
           <NButton size="large" :disabled="isCounting" :loading="loading" @click="getCaptcha(model.phone)">
             {{ label }}
           </NButton>

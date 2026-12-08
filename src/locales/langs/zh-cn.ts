@@ -1,6 +1,6 @@
 const local: App.I18n.Schema = {
   system: {
-    title: 'RuoYi Plus Soybean',
+    title: 'Asw智能开发一体化平台',
     updateTitle: '系统版本更新通知',
     updateContent: '检测到系统有新版本发布，是否立即刷新页面？',
     updateConfirm: '立即刷新',
@@ -409,6 +409,15 @@ const local: App.I18n.Schema = {
         subTitle: '为开发者提供了完整的企业管理解决方案',
         loginOrRegister: '登录 / 注册',
         register: '注册',
+        userName: '用户名',
+        password: '密码',
+        phone: '手机号',
+        email: '邮箱',
+        code: '验证码',
+        loginHeading: '欢迎回来',
+        loginToWorkspace: '登录您的账户，开始今天的创造。',
+        phoneCodeHint: '使用手机验证码，快速进入您的工作空间。',
+        emailCodeHint: '使用邮箱验证码，继续您的开发之旅。',
         userNamePlaceholder: '请输入用户名',
         phonePlaceholder: '请输入手机号',
         codePlaceholder: '请输入验证码',
@@ -423,7 +432,7 @@ const local: App.I18n.Schema = {
       },
       pwdLogin: {
         title: '密码登录',
-        rememberMe: '记住密码',
+        rememberMe: '记住账号',
         forgetPassword: '忘记密码？',
         register: '注册账号',
         otherAccountLogin: '其他账号登录',
@@ -1121,7 +1130,7 @@ const local: App.I18n.Schema = {
     },
     about: {
       title: '关于',
-      introduction: `RuoYi-Plus-Soybean 是一个现代化的企业级管理系统，它结合了 RuoYi-Vue-Plus 的强大后端功能和 Soybean Admin 的现代化前端特性，为开发者提供了完整的企业管理解决方案。`,
+      introduction: '最好用的全栈开发框架',
       projectInfo: {
         title: '项目信息',
         version: '版本',

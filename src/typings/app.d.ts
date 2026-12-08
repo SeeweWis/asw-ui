@@ -548,6 +548,15 @@ declare namespace App {
             subTitle: string;
             loginOrRegister: string;
             register: string;
+            userName: string;
+            password: string;
+            phone: string;
+            email: string;
+            code: string;
+            loginHeading: string;
+            loginToWorkspace: string;
+            phoneCodeHint: string;
+            emailCodeHint: string;
             userNamePlaceholder: string;
             phonePlaceholder: string;
             codePlaceholder: string;

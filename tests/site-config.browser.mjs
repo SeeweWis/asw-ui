@@ -88,6 +88,8 @@ try {
   );
   assert.equal(await page.locator('.favicon-preview img').getAttribute('src'), '/favicon.svg');
   assert.equal(await page.locator('link[rel=icon]').getAttribute('href'), '/favicon.svg');
+  assert.equal(await page.locator('meta[name=description]').getAttribute('content'), defaults.SITE_DESCRIPTION);
+  assert((await page.title()).endsWith(` - ${defaults.SITE_TITLE}`));
   const firstSave = page.waitForResponse(
     response => response.url().endsWith('/system/option') && response.request().method() === 'PUT'
   );
